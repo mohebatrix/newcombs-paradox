@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Newcomb's Paradox - Interactive</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+    
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        sage: {
+                            100: '#EAECE3',
+                            300: '#C1CFA1',
+                            400: '#A3B18A',
+                            500: '#8B9D77',
+                            700: '#5C6B4A',
+                            900: '#344E41'
+                        },
+                        cream: {
+                            100: '#F8F9F3',
+                            200: '#F4F4EB',
+                            300: '#EAECE3'
+                        },
+                        ink: '#1A1D16',
+                        alert: '#8A3A3A'
+                    },
+                    fontFamily: {
+                        serif: ['"Playfair Display"', 'serif'],
+                        sans: ['Lato', 'sans-serif']
+                    },
+                    transitionProperty: {
+                        'height': 'height',
+                        'spacing': 'margin, padding',
+                        'max-height': 'max-height'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #F8F9F3;
+            color: #1A1D16;
+            overflow-x: hidden;
+        }
+
+        /* Smooth fade transitions for sections */
+        section {
+            transition: opacity 0.6s ease-in-out, transform 0.6s ease-out;
+            opacity: 0;
+            transform: translateY(20px);
+            display: none;
+            padding-top: 4rem;
+            padding-bottom: 4rem;
+        }
+
+        section.active {
+            display: flex;
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Custom Box Graphics */
+        .box-container {
+            perspective: 1000px;
+        }
+        
+        .box {
+            width: 200px;
+            height: 200px;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.5s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Playfair Display', serif;
+            font-size: 2rem;
+            font-weight: bold;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+
+        .box-transparent {
+            background: rgba(255, 255, 255, 0.4);
+            border: 4px solid #8B9D77;
+            backdrop-filter: blur(8px);
+            color: #5C6B4A;
+        }
+
+        .box-opaque {
+            background: linear-gradient(135deg, #5C6B4A, #344E41);
+            color: #F8F9F3;
+            border: 4px solid #344E41;
+            cursor: pointer;
+        }
+
+        .box-opaque::after {
+            content: '?';
+            font-size: 5rem;
+            opacity: 0.8;
+        }
+
+        .box-opaque.opened::after {
+            display: none;
+        }
+
+        .box-opaque.opened {
+            background: #EAECE3;
+            color: #1A1D16;
+            border-color: #8B9D77;
+        }
+
+        /* Choice Buttons */
+        .choice-btn {
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .choice-btn:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(92, 107, 74, 0.2);
+        }
+
+        /* Argument Cards */
+        .arg-card {
+            cursor: pointer;
+            transition: all 0.4s ease;
+            overflow: hidden;
+        }
+        .arg-content {
+            max-height: 0;
+            opacity: 0;
+            transition: max-height 0.5s ease-in-out, opacity 0.3s ease-in-out;
+        }
+        .arg-card.expanded {
+            background-color: white;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.08);
+        }
+        .arg-card.expanded .arg-content {
+            max-height: 1000px; /* arbitrary large height to accommodate content */
+            opacity: 1;
+            padding-top: 1rem;
+            padding-bottom: 1rem;
+        }
+
+        /* Tabs for Real World Section */
+        .tab-btn {
+            transition: all 0.2s;
+            border-bottom: 3px solid transparent;
+        }
+        .tab-btn.active {
+            border-bottom: 3px solid #1A1D16;
+            font-weight: bold;
+            color: #1A1D16;
+        }
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.4s ease-in-out;
+        }
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Nuclear Button */
+        .nuke-btn-container {
+            position: relative;
+            display: inline-block;
+        }
+        
+        .nuke-btn {
+            background: linear-gradient(to bottom, #a04040, #8A3A3A);
+            border: 4px solid #5a1e1e;
+            box-shadow: 0 10px 0 #5a1e1e, 0 15px 20px rgba(0,0,0,0.4);
+            border-radius: 50%;
+            width: 150px;
+            height: 150px;
+            color: white;
+            font-family: 'Lato', sans-serif;
+            font-weight: bold;
+            font-size: 1.2rem;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.1s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        .nuke-btn:active {
+            transform: translateY(10px);
+            box-shadow: 0 0 0 #5a1e1e, 0 5px 10px rgba(0,0,0,0.4);
+        }
+
+        .nuke-btn.disabled {
+            background: #ccc;
+            border-color: #999;
+            box-shadow: 0 10px 0 #999;
+            cursor: not-allowed;
+            color: #666;
+            transform: translateY(10px);
+            box-shadow: 0 0 0 #999;
+        }
+    </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col items-center justify-center font-sans relative">
+
+    <!-- Decorative Background Blurs -->
+    <div class="fixed top-[-10%] left-[-10%] w-[50%] h-[50%] bg-sage-300 rounded-full mix-blend-multiply filter blur-[100px] opacity-30 z-0 pointer-events-none"></div>
+    <div class="fixed bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-sage-500 rounded-full mix-blend-multiply filter blur-[100px] opacity-20 z-0 pointer-events-none"></div>
+
+    <!-- Main Content Container -->
+    <main class="w-full max-w-5xl px-6 py-12 relative z-10 min-h-screen flex flex-col justify-center">
+
+        <!-- STEP 1: Intro -->
+        <section id="s-intro" class="active flex-col items-center text-center">
+            <h1 class="font-serif text-6xl md:text-8xl font-bold text-ink mb-6 tracking-tight">Newcomb's Paradox</h1>
+            <p class="text-2xl text-sage-700 max-w-2xl mx-auto mb-12 font-serif italic">A test of rationality, free will, and the rules we live by.</p>
+            <button onclick="goTo('s-setup')" class="bg-ink text-cream-100 px-8 py-4 rounded-full text-lg font-bold hover:bg-sage-900 transition-colors flex items-center gap-3 shadow-lg">
+                Enter the Room <i class="fa-solid fa-arrow-right"></i>
+            </button>
+        </section>
+
+        <!-- STEP 2: The Setup -->
+        <section id="s-setup" class="flex-col items-center text-center">
+            <div class="mb-4 text-sage-500 font-bold tracking-widest uppercase text-sm">The Setup</div>
+            <h2 class="font-serif text-4xl md:text-5xl font-bold mb-12">Two boxes lay before you.</h2>
+            
+            <div class="flex flex-col md:flex-row gap-12 mb-16 items-center justify-center w-full">
+                <div class="flex flex-col items-center gap-6">
+                    <div class="box box-transparent">
+                        <span class="text-3xl">$1,000</span>
+                    </div>
+                    <div class="max-w-[250px]">
+                        <h3 class="font-serif text-2xl font-bold mb-2">Box 1</h3>
+                        <p class="text-sage-700">Transparent. You can clearly see it contains exactly one thousand dollars. No tricks.</p>
+                    </div>
+                </div>
+
+                <div class="flex flex-col items-center gap-6">
+                    <div class="box box-opaque"></div>
+                    <div class="max-w-[250px]">
+                        <h3 class="font-serif text-2xl font-bold mb-2">Box 2</h3>
+                        <p class="text-sage-700">Opaque. It contains either <strong>$1,000,000</strong> or <strong>absolutely nothing</strong>.</p>
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="goTo('s-predictor')" class="bg-sage-700 text-cream-100 px-8 py-4 rounded-full text-lg font-bold hover:bg-sage-900 transition-colors shadow-lg">
+                What's the catch?
+            </button>
+        </section>
+
+        <!-- STEP 3: The Predictor -->
+        <section id="s-predictor" class="flex-col items-center">
+            <div class="bg-white p-10 md:p-16 rounded-3xl shadow-xl w-full max-w-4xl border border-sage-100 relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-2 h-full bg-sage-500"></div>
+                
+                <h2 class="font-serif text-4xl font-bold mb-6 flex items-center gap-4">
+                    <i class="fa-solid fa-microchip text-sage-400"></i> The Predictor
+                </h2>
+                
+                <div class="space-y-6 text-xl text-ink leading-relaxed">
+                    <p>Before you entered this room, a supercomputer (or psychological profiler, or alien entity) analyzed you. It is capable of predicting human behavior with near-perfect accuracy.</p>
+                    
+                    <div class="bg-sage-100 p-6 rounded-xl border border-sage-300">
+                        <ul class="space-y-4">
+                            <li class="flex gap-4">
+                                <i class="fa-solid fa-check text-sage-700 mt-1"></i>
+                                <span>If it predicted you will greedily take <strong>both boxes</strong>, it left Box 2 empty ($0).</span>
+                            </li>
+                            <li class="flex gap-4">
+                                <i class="fa-solid fa-check text-sage-700 mt-1"></i>
+                                <span>If it predicted you will restrain yourself and take <strong>ONLY Box 2</strong>, it placed $1,000,000 inside it.</span>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <p class="font-bold text-alert">Crucially: The computer has already made its prediction. The boxes are sealed. Your thought process right now cannot magically change what is already inside.</p>
+                </div>
+
+                <div class="mt-10 flex justify-end">
+                    <button onclick="goTo('s-choice')" class="bg-ink text-cream-100 px-8 py-4 rounded-full text-lg font-bold hover:bg-sage-900 transition-colors shadow-lg">
+                        I'm ready to choose
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- STEP 4: The Choice -->
+        <section id="s-choice" class="flex-col items-center text-center w-full">
+            <h2 class="font-serif text-4xl md:text-5xl font-bold mb-4">What do you choose?</h2>
+            <p class="text-xl text-sage-700 mb-12 max-w-2xl">Remember, the contents are already locked. The predictor has successfully predicted thousands of people before you.</p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 w-full max-w-4xl">
+                <!-- Choice: One Box -->
+                <div onclick="makeChoice('one')" class="choice-btn bg-white border-2 border-sage-300 p-8 rounded-3xl cursor-pointer flex flex-col items-center text-center group">
+                    <div class="box box-opaque mb-6 scale-75 group-hover:scale-90 transition-transform"></div>
+                    <h3 class="font-serif text-3xl font-bold mb-4 text-ink">Take ONLY Box 2</h3>
+                    <p class="text-sage-700">Leave the guaranteed $1,000 behind. Bet on the Predictor having foreseen your restraint.</p>
+                </div>
+
+                <!-- Choice: Two Boxes -->
+                <div onclick="makeChoice('two')" class="choice-btn bg-white border-2 border-sage-300 p-8 rounded-3xl cursor-pointer flex flex-col items-center text-center group">
+                    <div class="flex gap-2 mb-6 scale-75 group-hover:scale-90 transition-transform">
+                        <div class="box box-transparent w-[120px] h-[120px] text-lg"><span class="rotate-[-10deg]">$1k</span></div>
+                        <div class="box box-opaque w-[120px] h-[120px]"></div>
+                    </div>
+                    <h3 class="font-serif text-3xl font-bold mb-4 text-ink">Take BOTH Boxes</h3>
+                    <p class="text-sage-700">The past is fixed. The million is there or it isn't. Why not take everything that's on the table?</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- STEP 5: The Reveal -->
+        <section id="s-result" class="flex-col items-center text-center">
+            <div class="mb-4 text-sage-500 font-bold tracking-widest uppercase text-sm">The Outcome</div>
+            <h2 class="font-serif text-5xl font-bold mb-10" id="result-headline">Let's open the box.</h2>
+            
+            <div class="box box-opaque opened w-[300px] h-[300px] mb-8" id="reveal-box">
+                <span id="reveal-amount" class="text-5xl font-bold text-sage-900">$0</span>
+            </div>
+
+            <div id="result-text" class="text-2xl text-ink max-w-2xl leading-relaxed mb-12">
+                <!-- Injected via JS -->
+            </div>
+
+            <button onclick="goTo('s-paradox')" class="text-sage-700 border-b-2 border-sage-700 pb-1 hover:text-ink hover:border-ink transition-colors text-lg font-bold">
+                Why is this a paradox?
+            </button>
+        </section>
+
+        <!-- STEP 6: The Paradox & Arguments -->
+        <section id="s-paradox" class="flex-col items-center w-full">
+            <div class="text-center mb-12">
+                <h2 class="font-serif text-4xl md:text-5xl font-bold mb-6">A Perfect 50/50 Split.</h2>
+                <p class="text-xl text-sage-700 max-w-3xl mx-auto">
+                    In polls of thousands of people—including elite mathematicians and philosophers—smart minds divide almost exactly in half on this problem. Both sides believe their choice is mathematically and logically flawless, and that the other side is utterly foolish.
+                </p>
+                <p class="text-lg text-sage-500 mt-4 italic">Click to unpack the profound reasoning behind both sides.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 w-full max-w-5xl">
+                <!-- One Boxer Argument -->
+                <div class="arg-card bg-white border border-sage-300 rounded-3xl p-6 md:p-8 flex flex-col" onclick="toggleArg(this)">
+                    <div class="flex justify-between items-center">
+                        <h3 class="font-serif text-2xl font-bold text-sage-900">The One-Boxer: Evidential Decision Theory</h3>
+                        <i class="fa-solid fa-chevron-down text-sage-400 transition-transform"></i>
+                    </div>
+                    <div class="arg-content">
+                        <p class="text-sage-700 mb-4">The One-Boxer looks at the cold, hard data. They rely on <strong>Evidential Decision Theory</strong>, which states you should choose the action that provides the strongest evidence that you will get the best outcome.</p>
+                        
+                        <div class="bg-sage-100 p-4 rounded-xl text-sm mb-4 border border-sage-300">
+                            <strong>The Mathematics of Expected Utility:</strong><br>
+                            If we assume the predictor has a conservative 99% accuracy rate (C):<br><br>
+                            <strong>Taking 1 Box:</strong> 0.99 chance of $1M + 0.01 chance of $0 = <strong>$990,000 Expected Value</strong><br>
+                            <strong>Taking 2 Boxes:</strong> $1,000 guaranteed + 0.01 chance of $1M = <strong>$11,000 Expected Value</strong>
+                        </div>
+
+                        <p class="text-ink font-bold mb-2">The "Why Ain't You Rich?" Argument</p>
+                        <p class="text-sage-700 text-sm mb-4">When a Two-Boxer tries to lecture a One-Boxer on logic, the One-Boxer simply points to the scoreboard. Historically, every person who took one box walked out a millionaire. Every person who took two walked out with $1,000. If the Two-Boxer's logic is so flawless, why are they poor, while the One-Boxer is rich?</p>
+                        
+                        <p class="italic text-ink border-l-4 border-sage-500 pl-4 py-2 bg-sage-50">"I don't care about the metaphysics of causation. I care about maximizing my outcome. I'm taking the million."</p>
+                    </div>
+                </div>
+
+                <!-- Two Boxer Argument -->
+                <div class="arg-card bg-white border border-sage-300 rounded-3xl p-6 md:p-8 flex flex-col" onclick="toggleArg(this)">
+                    <div class="flex justify-between items-center">
+                        <h3 class="font-serif text-2xl font-bold text-sage-900">The Two-Boxer: Causal Decision Theory</h3>
+                        <i class="fa-solid fa-chevron-down text-sage-400 transition-transform"></i>
+                    </div>
+                    <div class="arg-content">
+                        <p class="text-sage-700 mb-4">The Two-Boxer is a strict logician. They rely on <strong>Causal Decision Theory</strong>, which dictates that you should only make decisions based on what your actions can physically *cause* to happen in the universe right now.</p>
+                        
+                        <div class="bg-sage-100 p-4 rounded-xl text-sm mb-4 border border-sage-300">
+                            <strong>The Law of Strategic Dominance:</strong><br>
+                            The money was either placed in the box yesterday, or it wasn't. Your choice *today* cannot reach back in time and change the past.<br><br>
+                            Scenario A (Box is Empty): You get $0 (1 box) vs <strong>$1,000</strong> (2 boxes).<br>
+                            Scenario B (Box has $1M): You get $1M (1 box) vs <strong>$1,001,000</strong> (2 boxes).<br>
+                            <em>No matter what happened in the past, taking both boxes always gives you exactly $1,000 more.</em>
+                        </div>
+
+                        <p class="text-ink font-bold mb-2">The Illusion of Control</p>
+                        <p class="text-sage-700 text-sm mb-4">To the Two-Boxer, the One-Boxer is engaging in magical thinking—acting as if thinking a certain way right now will somehow magically compel the money to exist in a sealed box. The Two-Boxer knows the game is already over; all that's left is to sweep the table of whatever cash is present.</p>
+
+                        <p class="italic text-ink border-l-4 border-sage-500 pl-4 py-2 bg-sage-50">"It's irrational to leave a guaranteed $1,000 on the table just because of a correlation you have zero causal control over."</p>
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="goTo('s-friend-dilemma')" class="mt-16 bg-sage-700 text-cream-100 px-8 py-4 rounded-full text-lg font-bold hover:bg-sage-900 transition-colors shadow-lg">
+                The Ultimate Intuition Test
+            </button>
+        </section>
+
+        <!-- STEP 6.25: The Friend's Dilemma -->
+        <section id="s-friend-dilemma" class="flex-col items-center w-full">
+            <div class="text-center mb-12">
+                <div class="mb-4 text-sage-500 font-bold tracking-widest uppercase text-sm">The Observer's Perspective</div>
+                <h2 class="font-serif text-4xl md:text-5xl font-bold mb-4">Betting on a Friend</h2>
+                <p class="text-xl text-sage-700 max-w-3xl mx-auto">
+                    Still unsure which side is right? Imagine your friend is taking the test. Your intuition completely shifts depending on your physical perspective.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 w-full max-w-5xl">
+                <!-- The Bet -->
+                <div class="bg-white p-10 rounded-3xl border border-sage-200 flex flex-col relative overflow-hidden transition-transform hover:-translate-y-1 hover:shadow-xl">
+                    <i class="fa-solid fa-coins text-8xl text-sage-100 absolute top-[-10px] right-[-10px] transform rotate-12"></i>
+                    <h3 class="font-serif text-3xl font-bold mb-4 text-ink relative z-10">Scenario A: The Bet</h3>
+                    <p class="text-sage-700 mb-6 text-lg relative z-10 leading-relaxed">
+                        Your friend makes their choice, but the boxes aren't open yet. A bystander asks you to place a wager on what's inside the Mystery Box.
+                    </p>
+                    <ul class="text-sage-700 mb-8 space-y-3 relative z-10">
+                        <li><i class="fa-solid fa-arrow-right text-sage-500 mr-2"></i> If your friend chose <strong>One Box</strong>, given the predictor's flawless history, you instantly bet the $1,000,000 is inside.</li>
+                        <li><i class="fa-solid fa-arrow-right text-sage-500 mr-2"></i> If your friend chose <strong>Two Boxes</strong>, you would bet your life savings that it's empty.</li>
+                    </ul>
+                    <div class="mt-auto bg-sage-50 p-4 rounded-xl border-l-4 border-sage-500 text-ink relative z-10 font-bold text-center">
+                        Result: Your intuition screams One-Boxing works.
+                    </div>
+                </div>
+
+                <!-- The Transparent Back -->
+                <div class="bg-ink p-10 rounded-3xl border border-sage-900 flex flex-col relative overflow-hidden text-cream-100 transition-transform hover:-translate-y-1 hover:shadow-xl">
+                    <i class="fa-solid fa-eye text-8xl text-sage-900 absolute top-[-10px] right-[-10px] transform -rotate-12"></i>
+                    <h3 class="font-serif text-3xl font-bold mb-4 relative z-10">Scenario B: The View From Behind</h3>
+                    <p class="text-sage-300 mb-6 text-lg relative z-10 leading-relaxed">
+                        Now suppose you are standing <em>behind</em> the table. From your angle, the back of the Mystery Box is completely transparent. You can see what's inside, but your friend cannot.
+                    </p>
+                    <p class="text-sage-300 mb-8 relative z-10 leading-relaxed">
+                        Assuming you want your friend to be rich, what do you mentally scream at them to do? You want them to take <strong>BOTH</strong> boxes. If the million is there, it won't disappear when they reach. If it's empty, they at least get $1,000.
+                    </p>
+                    <div class="mt-auto bg-sage-900 p-4 rounded-xl border-l-4 border-sage-400 text-cream-100 relative z-10 font-bold text-center">
+                        Result: Your intuition screams Two-Boxing is logical.
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="goTo('s-real-world')" class="mt-12 bg-sage-500 text-ink px-8 py-4 rounded-full text-lg font-bold hover:bg-sage-400 transition-colors shadow-lg">
+                How does this apply to Business & Real Life? <i class="fa-solid fa-arrow-down ml-2"></i>
+            </button>
+        </section>
+
+        <!-- STEP 6.5: Real World Application -->
+        <section id="s-real-world" class="flex-col items-center w-full">
+            <div class="text-center mb-10">
+                <div class="mb-4 text-sage-500 font-bold tracking-widest uppercase text-sm">Beyond The Boxes</div>
+                <h2 class="font-serif text-4xl md:text-5xl font-bold mb-6">Rationality in the Real World</h2>
+                <p class="text-xl text-sage-700 max-w-3xl mx-auto">
+                    Newcomb's Paradox isn't just an abstract thought experiment. It reveals deep truths about what it actually means to be a rational human being in a society that is constantly predicting your behavior.
+                </p>
+            </div>
+
+            <div class="w-full max-w-5xl bg-white border border-sage-300 rounded-3xl shadow-xl overflow-hidden">
+                <!-- Tabs Header -->
+                <div class="flex border-b border-sage-200 bg-sage-50 overflow-x-auto">
+                    <button class="tab-btn active flex-1 py-4 px-6 text-sage-500 font-bold hover:bg-sage-100 whitespace-nowrap" onclick="switchTab('tab-rigged', this)">
+                        <i class="fa-solid fa-dice mr-2"></i> The Rigged Game
+                    </button>
+                    <button class="tab-btn flex-1 py-4 px-6 text-sage-500 font-bold hover:bg-sage-100 whitespace-nowrap" onclick="switchTab('tab-society', this)">
+                        <i class="fa-solid fa-users mr-2"></i> Person vs. Society
+                    </button>
+                    <button class="tab-btn flex-1 py-4 px-6 text-sage-500 font-bold hover:bg-sage-100 whitespace-nowrap" onclick="switchTab('tab-life', this)">
+                        <i class="fa-solid fa-infinity mr-2"></i> Iterated Life
+                    </button>
+                </div>
+
+                <!-- Tabs Content -->
+                <div class="p-8 md:p-12 min-h-[350px]">
+                    <!-- Rigged Game Tab -->
+                    <div id="tab-rigged" class="tab-content active">
+                        <h3 class="font-serif text-3xl font-bold text-ink mb-4">Is the Game Rigged?</h3>
+                        <p class="text-sage-700 text-lg mb-6 leading-relaxed">
+                            In a famous 1978 paper, philosophers Gibbard and Harper argued that the strictly logical choice is indeed to take <strong>both boxes</strong>, even though Two-Boxers will ultimately end up poorer.
+                        </p>
+                        <p class="text-sage-700 text-lg mb-6 leading-relaxed">
+                            Their conclusion? The situation itself is fundamentally unfair. If a super-intelligent entity is very good at predicting behavior, and it specifically chooses to reward <em>irrationality</em>, then irrationality will be richly rewarded.
+                        </p>
+                        <div class="bg-sage-100 p-6 rounded-xl border-l-4 border-sage-500">
+                            <p class="font-bold text-ink mb-2">The Cop-Out?</p>
+                            <p class="text-sage-700 text-sm">Saying the game is rigged might feel like an excuse for Two-Boxers who want to be "right" while losing the money. But it reveals a terrifying truth: sometimes, the universe simply rewards the "irrational" choice.</p>
+                        </div>
+                    </div>
+
+                    <!-- Society Tab -->
+                    <div id="tab-society" class="tab-content">
+                        <h3 class="font-serif text-3xl font-bold text-ink mb-4">Rational Person vs. Rational Society</h3>
+                        <p class="text-sage-700 text-lg mb-6 leading-relaxed">
+                            What does it mean to be rational? A "rational person" might be someone who always acts in their immediate, logical self-interest to maximize their payout—a Two-Boxer.
+                        </p>
+                        <p class="text-sage-700 text-lg mb-6 leading-relaxed">
+                            But what is a "rational society"? A rational society is full of people who cooperate, trust each other, and leave the extra $1,000 on the table so everyone can mutually benefit. 
+                        </p>
+                        <div class="bg-sage-100 p-6 rounded-xl border-l-4 border-alert">
+                            <p class="font-bold text-ink mb-2">The Incompatibility</p>
+                            <p class="text-sage-700 text-sm">We normally expect a rational society to be made up of rational people. But Newcomb's Paradox demonstrates that rationality at the individual level (taking both boxes) can be completely incompatible with rationality at the societal level. Individual logic can destroy collective wealth.</p>
+                        </div>
+                    </div>
+
+                    <!-- Life Tab -->
+                    <div id="tab-life" class="tab-content">
+                        <h3 class="font-serif text-3xl font-bold text-ink mb-4">Life is an Iterated Game</h3>
+                        <p class="text-sage-700 text-lg mb-6 leading-relaxed">
+                            If Newcomb's Paradox happens to you only once in your entire life, the Two-Boxer's logic is very difficult to beat. But life is not a single, isolated event. Life is an <em>iterated</em> game—you play it every day, repeatedly, with the people around you.
+                        </p>
+                        <p class="text-sage-700 text-lg mb-6 leading-relaxed">
+                            Your coworkers, friends, and partners are constantly updating their internal "Predictor" algorithms about you. If you always act purely in your immediate self-interest (always Two-Boxing), people will predict that behavior and stop offering you the "million dollar" opportunities of trust and deep connection.
+                        </p>
+                        <div class="bg-sage-100 p-6 rounded-xl border-l-4 border-sage-500">
+                            <p class="font-bold text-ink mb-2">Becoming the Rule</p>
+                            <p class="text-sage-700 text-sm">Philosophers argue the key to Newcomb's Paradox is to program yourself to be the <em>kind of person</em> who cooperates. By adopting an honorable rule as part of your identity, you naturally become a One-Boxer—and life's "Predictors" will reward you accordingly.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="goTo('s-mad-setup')" class="mt-12 bg-ink text-cream-100 px-8 py-4 rounded-full text-lg font-bold hover:bg-sage-900 transition-colors shadow-lg">
+                Explore the ultimate, terrifying real-world example
+            </button>
+        </section>
+
+        <!-- STEP 7: Real World / MAD Setup -->
+        <section id="s-mad-setup" class="flex-col items-center">
+            <div class="text-center mb-10">
+                <h2 class="font-serif text-4xl md:text-5xl font-bold mb-6">From Boxes to Bombs</h2>
+                <p class="text-xl text-sage-700 max-w-3xl mx-auto">
+                    Newcomb's paradox reveals something terrifying on a global scale: Sometimes, to be truly rational and safe, you must commit to being completely irrational.
+                </p>
+            </div>
+
+            <div class="bg-ink text-cream-100 p-10 rounded-3xl w-full max-w-4xl shadow-2xl relative overflow-hidden">
+                <i class="fa-solid fa-radiation text-[200px] absolute right-[-50px] bottom-[-50px] text-white opacity-5"></i>
+                
+                <h3 class="font-serif text-3xl font-bold mb-6">Mutually Assured Destruction (MAD)</h3>
+                <div class="space-y-4 text-lg text-sage-100 relative z-10">
+                    <p>During the Cold War, the US and USSR both had enough nuclear weapons to end the world. To prevent the enemy from attacking, a nation must publically <strong>pre-commit</strong> to a terrible option: total nuclear retaliation.</p>
+                    <p>If you attack us, we will destroy the world. This public, absolute commitment to a strictly worse outcome (destroying the earth rather than just losing a war) is ironically what creates peace.</p>
+                    <div class="border-l-4 border-alert pl-6 mt-6 py-2">
+                        <p class="font-bold text-white text-xl">But imagine the deterrent fails. Missiles are inbound. You are the leader.</p>
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="goTo('s-mad-choice')" class="mt-10 text-sage-700 border-b-2 border-sage-700 pb-1 hover:text-ink hover:border-ink transition-colors text-lg font-bold">
+                Enter the Situation Room
+            </button>
+        </section>
+
+        <!-- STEP 8: The Nuclear Choice -->
+        <section id="s-mad-choice" class="flex-col items-center text-center w-full">
+            <div class="animate-pulse mb-6">
+                <span class="bg-alert text-white px-4 py-1 rounded-full text-sm font-bold tracking-widest uppercase">Critical Alert</span>
+            </div>
+            
+            <h2 class="font-serif text-4xl md:text-5xl font-bold mb-6">The Missiles Are Inbound.</h2>
+            <p class="text-2xl text-sage-700 mb-12 max-w-3xl">
+                Your country is about to be destroyed. You pre-committed to retaliate. Do you maintain your "rational" rule and launch the counter-strike, ending the entire world? Or do you break your word, sacrifice your country, but save humanity?
+            </p>
+
+            <div class="flex flex-col md:flex-row gap-12 justify-center items-center w-full mb-16">
+                
+                <div class="flex flex-col items-center gap-4">
+                    <div class="nuke-btn-container" onclick="handleNuke(true)">
+                        <div class="nuke-btn" id="btn-launch">Launch<br>Retaliation</div>
+                    </div>
+                    <p class="text-alert font-bold w-48 text-center">Maintain the rule.<br>Destroy the world.</p>
+                </div>
+
+                <div class="text-3xl font-serif text-sage-400 italic">OR</div>
+
+                <div class="flex flex-col items-center gap-4">
+                    <div class="nuke-btn-container" onclick="handleNuke(false)">
+                        <div class="nuke-btn bg-sage-700 border-sage-900 shadow-[0_10px_0_#344E41,0_15px_20px_rgba(0,0,0,0.4)]" id="btn-standdown" style="background: linear-gradient(to bottom, #7C8D66, #5C6B4A);">Stand<br>Down</div>
+                    </div>
+                    <p class="text-sage-700 font-bold w-48 text-center">Break the rule.<br>Save humanity.</p>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- STEP 9: Conclusion -->
+        <section id="s-conclusion" class="flex-col items-center text-center w-full">
+            <h2 class="font-serif text-4xl md:text-6xl font-bold mb-8" id="final-headline">The Leader's Dilemma</h2>
+            
+            <p class="text-2xl text-ink max-w-3xl mx-auto mb-12 leading-relaxed" id="final-text">
+                <!-- Injected via JS -->
+            </p>
+
+            <div class="bg-white border border-sage-300 p-8 rounded-3xl shadow-lg max-w-4xl text-left w-full mb-12">
+                <h3 class="font-serif text-3xl font-bold text-ink mb-6 text-center">Who do you want leading your country?</h3>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="p-4 border border-sage-100 rounded-xl bg-sage-50 text-center">
+                        <i class="fa-solid fa-bomb text-3xl text-alert mb-3"></i>
+                        <h4 class="font-bold text-ink mb-2">The Unyielding Rationalist</h4>
+                        <p class="text-sm text-sage-700">Maintains pure logic and rules to the very bitter end. <br><strong>Result: Global Annihilation.</strong></p>
+                    </div>
+                    
+                    <div class="p-4 border border-sage-100 rounded-xl bg-sage-50 text-center">
+                        <i class="fa-solid fa-dove text-3xl text-sage-400 mb-3"></i>
+                        <h4 class="font-bold text-ink mb-2">The Irrational Cooperator</h4>
+                        <p class="text-sm text-sage-700">Breaks the rigid rules of pure logic and their pre-commitments when tested. <br><strong>Result: Saviors of the ashes.</strong></p>
+                    </div>
+
+                    <div class="p-4 border-2 border-sage-500 rounded-xl bg-sage-100 text-center relative overflow-hidden">
+                        <div class="absolute top-0 right-0 bg-sage-500 text-white text-[10px] uppercase font-bold px-2 py-1 rounded-bl-lg">Ideal</div>
+                        <i class="fa-solid fa-user-secret text-3xl text-ink mb-3"></i>
+                        <h4 class="font-bold text-ink mb-2">The Ideal Posture</h4>
+                        <p class="text-sm text-sage-700">A leader who successfully convinces the world they are crazy enough to launch to maintain peace, but secretly plans to swerve.</p>
+                    </div>
+                </div>
+            </div>
+
+            <p class="font-serif text-2xl text-sage-700 italic max-w-3xl mx-auto mb-12 leading-relaxed">
+                "The question isn't how to act in the moment. The question is what kind of rules you wire yourself to obey. A rational society requires us to occasionally pre-commit to irrationality."
+            </p>
+
+            <button onclick="resetGame()" class="text-sage-400 hover:text-ink transition-colors text-sm uppercase tracking-widest font-bold">
+                <i class="fa-solid fa-rotate-right mr-2"></i> Restart Experience
+            </button>
+        </section>
+
+    </main>
+
+    <script>
+        // State
+        let playerChoice = null;
+        let madChoice = null;
+
+        // Navigation
+        function goTo(sectionId) {
+            document.querySelectorAll('section').forEach(el => {
+                el.classList.remove('active');
+            });
+            
+            setTimeout(() => {
+                document.getElementById(sectionId).classList.add('active');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }, 50);
+        }
+
+        // Handle Box Choice
+        function makeChoice(choice) {
+            playerChoice = choice;
+            const revealBox = document.getElementById('reveal-box');
+            const revealAmount = document.getElementById('reveal-amount');
+            const resultText = document.getElementById('result-text');
+            
+            goTo('s-result');
+
+            // Reset box visually
+            revealBox.classList.remove('opened');
+            revealAmount.style.opacity = 0;
+
+            // Animate reveal after delay
+            setTimeout(() => {
+                revealBox.classList.add('opened');
+                revealAmount.style.opacity = 1;
+                revealAmount.style.transition = "opacity 1s ease 0.3s";
+
+                if (choice === 'one') {
+                    // One-boxer gets $1M
+                    revealAmount.innerText = "$1,000,000";
+                    revealAmount.className = "text-5xl font-bold text-sage-900";
+                    resultText.innerHTML = `You took only the Mystery Box.<br><br>The Predictor, analyzing your profound belief in evidential outcomes and restraint, foresaw this exact moment. Inside is <strong>$1,000,000</strong>. You are rich.`;
+                } else {
+                    // Two-boxer gets $0 in mystery box
+                    revealAmount.innerText = "$0";
+                    revealAmount.className = "text-5xl font-bold text-alert";
+                    resultText.innerHTML = `You took BOTH boxes.<br><br>The Predictor, knowing you would rigidly follow the logic of "strategic dominance" and causal reality, foresaw your greed. The Mystery Box is empty. You walk away with a meager <strong>$1,000</strong>.`;
+                }
+            }, 800);
+        }
+
+        // Toggle Argument Cards smoothly
+        function toggleArg(element) {
+            const isExpanded = element.classList.contains('expanded');
+            
+            if (!isExpanded) {
+                element.classList.add('expanded');
+                element.querySelector('i').style.transform = 'rotate(180deg)';
+            } else {
+                element.classList.remove('expanded');
+                element.querySelector('i').style.transform = 'rotate(0deg)';
+            }
+        }
+
+        // Tab Switcher for Real World Section
+        function switchTab(tabId, btnElement) {
+            // Hide all contents
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            // Remove active state from all buttons
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active', 'text-ink');
+                btn.classList.add('text-sage-500');
+            });
+
+            // Show selected content
+            document.getElementById(tabId).classList.add('active');
+            // Add active state to clicked button
+            btnElement.classList.add('active', 'text-ink');
+            btnElement.classList.remove('text-sage-500');
+        }
+
+        // Handle MAD Choice
+        function handleNuke(didLaunch) {
+            madChoice = didLaunch;
+            
+            // Disable buttons visually
+            document.getElementById('btn-launch').classList.add('disabled');
+            document.getElementById('btn-standdown').classList.add('disabled');
+
+            setTimeout(() => {
+                const finalHeadline = document.getElementById('final-headline');
+                const finalText = document.getElementById('final-text');
+
+                if (didLaunch) {
+                    finalHeadline.innerText = "Total Annihilation.";
+                    finalHeadline.classList.add('text-alert');
+                    finalText.innerHTML = `You remained perfectly "rational" according to strict causal logic. You stuck to your public pre-commitment to retaliate. As a result, <strong>everyone on Earth is dead.</strong>`;
+                } else {
+                    finalHeadline.innerText = "You Swerved.";
+                    finalHeadline.classList.remove('text-alert');
+                    finalText.innerHTML = `You broke your pre-commitment. You acted "irrationally" according to the rules of nuclear deterrence, but by sacrificing your credibility (and your country), <strong>you saved the rest of humanity from extinction.</strong>`;
+                }
+
+                goTo('s-conclusion');
+            }, 600);
+        }
+
+        // Reset
+        function resetGame() {
+            playerChoice = null;
+            madChoice = null;
+            
+            // Reset buttons
+            document.getElementById('btn-launch').classList.remove('disabled');
+            document.getElementById('btn-standdown').classList.remove('disabled');
+            document.getElementById('final-headline').classList.remove('text-alert');
+            
+            // Collapse arguments
+            document.querySelectorAll('.arg-card').forEach(card => {
+                card.classList.remove('expanded');
+                card.querySelector('i').style.transform = 'rotate(0deg)';
+            });
+
+            // Reset tabs to first tab
+            const firstTabBtn = document.querySelector('.tab-btn');
+            switchTab('tab-rigged', firstTabBtn);
+
+            goTo('s-intro');
+        }
+
+    </script>
+</body>
+</html>
